@@ -1,0 +1,4 @@
+@EndUserText.label: 'Service definition for ZC_DT_RAP_SAVE_API'
+define service ZAPI_DT_RAP_SAVE_API_O4 {
+  expose ZC_DT_RAP_SAVE_API;
+}

@@ -1,0 +1,43 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'ZC_DT_STD_BASIC', 
+    typeNamePlural: 'ZC_DT_STD_BASICs'
+  }
+}
+annotate view ZC_DT_STD_BASIC with
+{
+  @UI.facet: [ {
+    id: 'idIdentification', 
+    type: #IDENTIFICATION_REFERENCE, 
+    label: 'ZC_DT_STD_BASIC', 
+    position: 10 
+  } ]
+  @UI.hidden: true
+  SampleUUID;
+  
+  @UI.lineItem: [ {
+    position: 10 , 
+    importance: #MEDIUM, 
+    label: 'SampleField1'
+  } ]
+  @UI.identification: [ {
+    position: 10 , 
+    label: 'SampleField1'
+  } ]
+  SampleField1;
+  
+  @UI.lineItem: [ {
+    position: 20 , 
+    importance: #MEDIUM, 
+    label: 'SampleField2'
+  } ]
+  @UI.identification: [ {
+    position: 20 , 
+    label: 'SampleField2'
+  } ]
+  SampleField2;
+  
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

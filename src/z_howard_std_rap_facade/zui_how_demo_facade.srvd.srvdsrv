@@ -1,0 +1,4 @@
+@EndUserText.label: 'demo'
+define service ZUI_HOW_DEMO_FACADE {
+  expose ZI_HOW_DEMO_BAPI_FACADE as BAPIFacade;
+}

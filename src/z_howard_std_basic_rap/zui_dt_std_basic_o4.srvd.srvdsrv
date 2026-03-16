@@ -1,0 +1,4 @@
+@EndUserText.label: 'Service definition for ZC_DT_STD_BASIC'
+define service ZUI_DT_STD_BASIC_O4 {
+  expose ZC_DT_STD_BASIC;
+}

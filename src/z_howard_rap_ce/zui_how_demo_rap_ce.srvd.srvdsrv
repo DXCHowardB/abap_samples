@@ -1,0 +1,5 @@
+@EndUserText.label: 'demo'
+define service ZUI_HOW_DEMO_RAP_CE {
+  expose Zi_How_Demo_Rap_Ce       as Parent;
+  expose ZI_HOW_DEMO_RAP_CHILD_CE as Child;
+}

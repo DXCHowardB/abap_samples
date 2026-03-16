@@ -1,0 +1,32 @@
+unmanaged implementation in class zbp_i_how_demo_rap_ce_unman unique;
+strict ( 2 ); //Uncomment this line in order to enable strict mode 2. The strict mode has two variants (strict(1), strict(2)) and is prerequisite to be future proof regarding syntax and to be able to release your BO.
+
+define behavior for Zi_How_Demo_Rap_Ce //alias <alias_name>
+late numbering
+lock master
+authorization master ( instance )
+//etag master <field_name>
+{
+  //  create;
+  //  update;
+  //  delete;
+  association _Child { create; }
+  field ( readonly : update ) itemNumber, parentKey;
+}
+
+define behavior for ZI_HOW_DEMO_RAP_CHILD_CE //alias <alias_name>
+late numbering
+lock dependent by _Parent
+authorization dependent by _Parent
+//etag master <field_name>
+{
+  //  update;
+  //  delete;
+  field ( readonly ) parentKey, itemNumber;
+  field ( readonly : update ) childKey;
+  association _Parent;
+
+  action childAction1 result [1] $self;
+  action childAction2 result [1] $self;
+
+}

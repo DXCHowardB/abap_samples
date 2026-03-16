@@ -1,0 +1,43 @@
+managed implementation in class ZBP_DT_RAP_SAVE_API unique;
+strict ( 2 );
+
+define behavior for ZR_DT_RAP_SAVE_API
+persistent table zdt_rap_save_api
+etag master LocalLastChangedAt
+lock master
+authorization master( global )
+
+{
+  field ( mandatory : create )
+   SerialNumber,
+   DefectNumber;
+
+  field ( readonly )
+   LocalCreatedAt,
+   LocalCreatedBy,
+   LastChangedAt,
+   LocalLastChangedAt,
+   LocalLastChangedBy;
+
+  field ( readonly : update )
+   SerialNumber,
+   DefectNumber;
+
+  validation validateUniqueSerialNumber on save { create; }
+  validation validateUniqueSerialNumber2 on save { create; }
+
+  create;
+  update;
+  delete;
+
+  mapping for ZDT_RAP_SAVE_API
+  {
+    SerialNumber = serial_number;
+    DefectNumber = defect_number;
+    LocalCreatedBy = local_created_by;
+    LocalCreatedAt = local_created_at;
+    LocalLastChangedBy = local_last_changed_by;
+    LocalLastChangedAt = local_last_changed_at;
+    LastChangedAt = last_changed_at;
+  }
+}

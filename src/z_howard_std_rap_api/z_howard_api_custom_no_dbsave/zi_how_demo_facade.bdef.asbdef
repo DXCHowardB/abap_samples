@@ -1,0 +1,18 @@
+managed implementation in class zbp_i_how_demo_facade unique;
+strict ( 2 );
+
+define behavior for ZI_HOW_DEMO_FACADE //alias <alias_name>
+with unmanaged save
+late numbering
+lock master
+authorization master ( instance )
+etag master CreatedAt
+{
+  create;
+//  update;
+  delete;
+
+  field ( readonly ) AccountingDocument, FiscalYear; //Key fields filled by API
+  field ( readonly : update ) CompanyCode; //Key fields provided from external
+  field ( readonly ) CreatedAt, CreatedBy, CreatedOn; //Admin fields
+}
