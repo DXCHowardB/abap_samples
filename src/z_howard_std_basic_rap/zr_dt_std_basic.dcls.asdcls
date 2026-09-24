@@ -1,0 +1,6 @@
+@EndUserText.label: 'Basic sample records: display with ZDXC_RAP'
+@MappingRole: true
+define role ZR_DT_STD_BASIC {
+  grant select on ZR_DT_STD_BASIC
+    where ( ) = aspect pfcg_auth( ZDXC_RAP, ACTVT = '03' );
+}

@@ -5,14 +5,18 @@ define behavior for ZI_HOW_DEMO_BAPI_FACADE alias BapiFacade
 with unmanaged save
 late numbering
 lock master
-authorization master ( instance )
+authorization master ( global )
 etag master CreatedAt
 {
+  // Posted journal entries are reversed, never deleted or changed in place,
+  // so this facade offers create only.
   create;
-  //  update;
-  delete;
 
   field ( readonly ) AccountingDocument, FiscalYear;
   field ( readonly : update ) CompanyCode;
   field ( readonly ) CreatedAt, CreatedBy, CreatedOn;
+
+  // Global authorization cannot see the company code of a new entry;
+  // this validation checks it before the posting runs in the save sequence.
+  validation validateCompanyCodeAuth on save { create; }
 }

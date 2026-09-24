@@ -5,14 +5,18 @@ define behavior for ZI_HOW_DEMO_FACADE //alias <alias_name>
 with unmanaged save
 late numbering
 lock master
-authorization master ( instance )
+authorization master ( global )
 etag master CreatedAt
 {
+  // Posted journal entries are reversed, never deleted or changed in place,
+  // so this facade offers create only.
   create;
-//  update;
-  delete;
 
   field ( readonly ) AccountingDocument, FiscalYear; //Key fields filled by API
   field ( readonly : update ) CompanyCode; //Key fields provided from external
   field ( readonly ) CreatedAt, CreatedBy, CreatedOn; //Admin fields
+
+  // Global authorization cannot see the company code of a new entry;
+  // this validation checks it before the posting runs in the save sequence.
+  validation validateCompanyCodeAuth on save { create; }
 }

@@ -1,3 +1,29 @@
+"! Authorization checks shared by both entities of this business object.
+CLASS lcl_authorization DEFINITION FINAL CREATE PRIVATE.
+  PUBLIC SECTION.
+    CONSTANTS:
+      BEGIN OF activity,
+        change TYPE activ_auth VALUE '02',
+      END OF activity.
+
+    "! Checks authorization object ZDXC_RAP. This demo source has no field that
+    "! decides access per record. When yours does (a company code, a sales
+    "! organization), pass that value and check it for each instance.
+    CLASS-METHODS is_granted
+      IMPORTING activity      TYPE activ_auth
+      RETURNING VALUE(result) TYPE abap_bool.
+ENDCLASS.
+
+CLASS lcl_authorization IMPLEMENTATION.
+
+  METHOD is_granted.
+    AUTHORITY-CHECK OBJECT 'ZDXC_RAP'
+      ID 'ACTVT' FIELD activity.
+    result = xsdbool( sy-subrc = 0 ).
+  ENDMETHOD.
+
+ENDCLASS.
+
 CLASS lhc_Zi_How_Demo_Rap_Ce DEFINITION INHERITING FROM cl_abap_behavior_handler.
   PRIVATE SECTION.
 
@@ -21,19 +47,46 @@ ENDCLASS.
 CLASS lhc_Zi_How_Demo_Rap_Ce IMPLEMENTATION.
 
   METHOD get_instance_authorizations.
-  ENDMETHOD.
-
-  METHOD read.
-    IF keys IS INITIAL.
+    " Creating a child changes its parent, so it needs change authorization.
+    IF requested_authorizations-%assoc-_Child <> if_abap_behv=>mk-on.
       RETURN.
     ENDIF.
 
-    "Dummy data for real implementation select from query provider or method/class
-    "Goal is to make sure that READ ENTITY will work and have same key values as the ones in query provider class
-    result = VALUE #( FOR key IN keys WHERE ( parentKey = 'parentKey1' ) "Make sure to have same value as query provider
-                      parentKey  = 'parentKey1'
-                      itemField1 = 'test'
-                      ( itemNumber = '001' ) ).
+    DATA(change_granted) = lcl_authorization=>is_granted( lcl_authorization=>activity-change ).
+
+    LOOP AT keys INTO DATA(key).
+      APPEND VALUE #( %tky          = key-%tky
+                      %assoc-_Child = COND #( WHEN change_granted = abap_true
+                                              THEN if_abap_behv=>auth-allowed
+                                              ELSE if_abap_behv=>auth-unauthorized ) )
+        TO result.
+
+      IF change_granted = abap_false.
+        APPEND VALUE #( %tky = key-%tky
+                        %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error
+                                                      text     = 'You are not authorized to change this record.' ) )
+          TO reported-zi_how_demo_rap_ce.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD read.
+    " Read from the same records as the query provider, so the list and the
+    " object page agree. Keys that do not exist are reported, not skipped.
+    DATA(parents) = zcl_rap_demo_query_ce=>demo_parents( ).
+
+    LOOP AT keys INTO DATA(key).
+      READ TABLE parents INTO DATA(parent)
+        WITH KEY parentkey  = key-parentKey
+                 itemnumber = key-itemNumber.
+      IF sy-subrc = 0.
+        APPEND CORRESPONDING #( parent ) TO result.
+      ELSE.
+        APPEND VALUE #( %tky        = key-%tky
+                        %fail-cause = if_abap_behv=>cause-not_found )
+          TO failed-zi_how_demo_rap_ce.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD lock.
@@ -70,19 +123,42 @@ ENDCLASS.
 CLASS lhc_ZI_HOW_DEMO_RAP_CHILD_CE IMPLEMENTATION.
 
   METHOD get_instance_authorizations.
+    " Both actions change the record, so both need change authorization.
+    DATA(change_granted) = lcl_authorization=>is_granted( lcl_authorization=>activity-change ).
+
+    LOOP AT keys INTO DATA(key).
+      APPEND VALUE #( %tky                 = key-%tky
+                      %action-childAction1 = COND #( WHEN change_granted = abap_true
+                                                     THEN if_abap_behv=>auth-allowed
+                                                     ELSE if_abap_behv=>auth-unauthorized )
+                      %action-childAction2 = COND #( WHEN change_granted = abap_true
+                                                     THEN if_abap_behv=>auth-allowed
+                                                     ELSE if_abap_behv=>auth-unauthorized ) )
+        TO result.
+
+      IF change_granted = abap_false.
+        APPEND VALUE #( %tky = key-%tky
+                        %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error
+                                                      text     = 'You are not authorized to change this record.' ) )
+          TO reported-zi_how_demo_rap_child_ce.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD read.
-    IF keys IS INITIAL.
-      RETURN.
-    ENDIF.
+    DATA(children) = zcl_rap_demo_query_ce=>demo_children( ).
 
-    "Dummy data for real implementation select from query provider or method/class
-    "Goal is to make sure that READ ENTITY will work and have same key values as the ones in query provider class
-    result = VALUE #( FOR key IN keys WHERE ( childKey = 'ChildKey1' ) "Make sure to have same value as query provider
-                      parentKey  = 'parentKey1'
-                                    itemNumber = '001'
-                                    ( childKey = 'ChildKey1' ) ).
+    LOOP AT keys INTO DATA(key).
+      READ TABLE children INTO DATA(child)
+        WITH KEY childkey = key-childKey.
+      IF sy-subrc = 0.
+        APPEND CORRESPONDING #( child ) TO result.
+      ELSE.
+        APPEND VALUE #( %tky        = key-%tky
+                        %fail-cause = if_abap_behv=>cause-not_found )
+          TO failed-zi_how_demo_rap_child_ce.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD rba_Parent.

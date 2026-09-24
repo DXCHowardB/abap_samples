@@ -1,0 +1,6 @@
+@EndUserText.label: 'Journal entries by company code (F_BKPF_BUK)'
+@MappingRole: true
+define role ZI_HOW_DEMO_FACADE {
+  grant select on ZI_HOW_DEMO_FACADE
+    where ( CompanyCode ) = aspect pfcg_auth( F_BKPF_BUK, BUKRS, ACTVT = '03' );
+}
