@@ -1,14 +1,50 @@
 CLASS lhc_ZI_HOW_DEMO_FACADE DEFINITION INHERITING FROM cl_abap_behavior_handler.
   PRIVATE SECTION.
+    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
+      IMPORTING REQUEST requested_authorizations FOR zi_how_demo_facade RESULT result.
 
-    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
-      IMPORTING keys REQUEST requested_authorizations FOR zi_how_demo_facade RESULT result.
-
+    METHODS validateCompanyCodeAuth FOR VALIDATE ON SAVE
+      IMPORTING keys FOR zi_how_demo_facade~validateCompanyCodeAuth.
 ENDCLASS.
 
 CLASS lhc_ZI_HOW_DEMO_FACADE IMPLEMENTATION.
 
-  METHOD get_instance_authorizations.
+  METHOD get_global_authorizations.
+    " May this user post journal entries at all? A new entry has no company
+    " code yet at this point; validateCompanyCodeAuth checks the actual one.
+    IF requested_authorizations-%create = if_abap_behv=>mk-on.
+      AUTHORITY-CHECK OBJECT 'F_BKPF_BUK'
+        ID 'BUKRS' DUMMY
+        ID 'ACTVT' FIELD '01'.
+      result-%create = COND #( WHEN sy-subrc = 0
+                               THEN if_abap_behv=>auth-allowed
+                               ELSE if_abap_behv=>auth-unauthorized ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD validateCompanyCodeAuth.
+    " Runs before the point of no return, so a missing authorization stops the
+    " save with a message instead of failing inside the posting.
+    READ ENTITIES OF zi_how_demo_facade IN LOCAL MODE
+      ENTITY zi_how_demo_facade
+      FIELDS ( CompanyCode )
+      WITH CORRESPONDING #( keys )
+      RESULT DATA(journal_entries).
+
+    LOOP AT journal_entries INTO DATA(journal_entry).
+      AUTHORITY-CHECK OBJECT 'F_BKPF_BUK'
+        ID 'BUKRS' FIELD journal_entry-CompanyCode
+        ID 'ACTVT' FIELD '01'.
+      IF sy-subrc <> 0.
+        APPEND VALUE #( %tky = journal_entry-%tky ) TO failed-zi_how_demo_facade.
+        APPEND VALUE #( %tky                 = journal_entry-%tky
+                        %msg                 = new_message_with_text(
+                                                 severity = if_abap_behv_message=>severity-error
+                                                 text     = |No authorization to post in company code { journal_entry-CompanyCode }.| )
+                        %element-CompanyCode = if_abap_behv=>mk-on )
+          TO reported-zi_how_demo_facade.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
 ENDCLASS.

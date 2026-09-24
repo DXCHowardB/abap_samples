@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #NOT_REQUIRED
+@AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'Facade API'
 @Metadata.ignorePropagatedAnnotations: true
 define root view entity ZI_HOW_DEMO_BAPI_FACADE

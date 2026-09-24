@@ -1,0 +1,6 @@
+@EndUserText.label: 'Basic sample records: same access as ZR_DT_STD_BASIC'
+@MappingRole: true
+define role ZC_DT_STD_BASIC {
+  grant select on ZC_DT_STD_BASIC
+    where inheriting conditions from entity ZR_DT_STD_BASIC;
+}

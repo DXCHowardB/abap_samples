@@ -1,0 +1,6 @@
+@EndUserText.label: 'Save API records: same access as ZR_DT_RAP_SAVE_API'
+@MappingRole: true
+define role ZC_DT_RAP_SAVE_API {
+  grant select on ZC_DT_RAP_SAVE_API
+    where inheriting conditions from entity ZR_DT_RAP_SAVE_API;
+}

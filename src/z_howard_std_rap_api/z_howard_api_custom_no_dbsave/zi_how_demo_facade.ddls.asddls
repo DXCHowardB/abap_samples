@@ -1,5 +1,5 @@
 @AbapCatalog.viewEnhancementCategory: [#NONE]
-@AccessControl.authorizationCheck: #NOT_REQUIRED
+@AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'Facade'
 @Metadata.ignorePropagatedAnnotations: true
 define root view entity ZI_HOW_DEMO_FACADE
