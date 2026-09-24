@@ -19,7 +19,8 @@ CLASS zcl_how_journalentry_bo IMPLEMENTATION.
     DATA gl_item         LIKE LINE OF journal_entry-%param-_glitems.
 
     TRY.
-        DATA(cid) = to_upper( cl_uuid_factory=>create_system_uuid( )->create_uuid_x16( ) ).
+        " %cid is character-like; a byte-like X16 UUID cannot go through to_upper( ).
+        DATA(cid) = CONV abp_behv_cid( cl_system_uuid=>create_uuid_c32_static( ) ).
       CATCH cx_uuid_error.
         ASSERT 1 = 0.
     ENDTRY.

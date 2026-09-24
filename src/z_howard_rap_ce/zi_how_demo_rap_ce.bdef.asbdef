@@ -10,7 +10,9 @@ authorization master ( instance )
   //  create;
   //  update;
   //  delete;
-  association _Child { create; }
+  // Creating a child is checked by this entity's instance authorization.
+  // Without the addition, %assoc-_Child is not part of the authorization request.
+  association _Child { create ( authorization : instance ); }
   field ( readonly : update ) itemNumber, parentKey;
 }
 
@@ -26,7 +28,9 @@ authorization dependent by _Parent
   field ( readonly : update ) childKey;
   association _Parent;
 
-  action childAction1 result [1] $self;
-  action childAction2 result [1] $self;
-
+  // A dependent entity leaves authorization to its master. These actions opt
+  // out with their own instance check, which is what lets the child's behavior
+  // pool implement FOR INSTANCE AUTHORIZATION. Needs release 7.58 or later.
+  action ( authorization : instance ) childAction1 result [1] $self;
+  action ( authorization : instance ) childAction2 result [1] $self;
 }
