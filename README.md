@@ -9,7 +9,7 @@ ABAP RAP sample repo + business objects
 | Increment 1 | Paging, filtering, sorting and counting in the custom-entity query. Authorization for every business object. Access controls for the CDS views. |
 | Increment 1 fixes | Syntax fixes found by activating increment 1 in the S4N sandbox (SAP_BASIS 816): authorization additions in the unmanaged BDEF, the save-API validation, and the journal-entry console class. |
 
-Increment 1 is being activated in the S4N sandbox (SAP_BASIS 816). Until that finishes, treat any object not yet confirmed there as unverified.
+Increment 1, with its fixes, was activated in the S4N sandbox (SAP_BASIS 816) on 24 Sep 2026. Every object compiled without syntax errors.
 
 The samples target ABAP Platform 2022 and later (`strict ( 2 )`). Two need newer releases:
 
@@ -28,4 +28,4 @@ These are scheduled for later increments. Don't copy them into real code.
 
 - The facades don't check the BAPI's `RETURN` table, and their G/L accounts, profit center and amounts are hard-coded.
 - The unmanaged business object has empty `lock`, `save`, `adjust_numbers`, `cba_Child` and read-by-association methods, and its actions don't fill `result`.
-- `zbp_i_how_demo_rap_ce` is an unused behavior pool left over from an earlier version. It does not compile (the BDEF names a different behavior pool, and it redefines `save_modified`, which an unmanaged BO does not have). Remove it once it has been reviewed.
+- `zbp_i_how_demo_rap_ce` is an unused behavior pool left over from an earlier version: the BDEF names `zbp_i_how_demo_rap_ce_unman` instead. Remove it once it has been reviewed.
