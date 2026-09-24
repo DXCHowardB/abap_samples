@@ -70,38 +70,40 @@ CLASS LHC_ZR_DT_RAP_SAVE_API IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD validateUniqueSerialNumber.
-    IF keys IS INITIAL.
-      RETURN.
-    ENDIF.
-
+    " Validations are mass-enabled: check every record being created, with one
+    " SELECT for all of them, and catch a serial used twice in the same request.
     READ ENTITIES OF zr_dt_rap_save_api IN LOCAL MODE
          ENTITY zr_dt_rap_save_api
          FIELDS ( SerialNumber )
          WITH CORRESPONDING #( keys )
-         RESULT DATA(serials).
+         RESULT DATA(new_records).
 
-    IF serials IS INITIAL.
+    IF new_records IS INITIAL.
       RETURN.
     ENDIF.
 
-    " Running per line/to change to loop if will allow UI to create multiple
-    FINAL(serial) = serials[ 1 ].
+    SELECT FROM zdt_rap_save_api
+      FIELDS serial_number
+      FOR ALL ENTRIES IN @new_records
+      WHERE serial_number = @new_records-SerialNumber
+      INTO TABLE @DATA(existing_serials).
 
-    " Get data from persistent data
-    SELECT FROM zi_how_dmo_man_facade_01
-      FIELDS SerialNumber,
-             DefectNumber
-      WHERE SerialNumber = @serial-SerialNumber
-      INTO TABLE @DATA(demo_datas)
-      UP TO 1 ROWS.
+    LOOP AT new_records INTO DATA(new_record).
+      DATA(uses_in_request) = REDUCE i( INIT n = 0
+                                        FOR other IN new_records WHERE ( SerialNumber = new_record-SerialNumber )
+                                        NEXT n = n + 1 ).
 
-    IF demo_datas IS NOT INITIAL.
-      APPEND VALUE #( %tky = serial-%tky ) TO failed-zr_dt_rap_save_api.
+      IF line_exists( existing_serials[ serial_number = new_record-SerialNumber ] )
+         OR uses_in_request > 1.
+        APPEND VALUE #( %tky = new_record-%tky ) TO failed-zr_dt_rap_save_api.
 
-      APPEND VALUE #( %msg = new_message_with_text( severity = if_abap_behv_message=>severity-error
-                                                    text     = |Duplicate Serial number { serial-SerialNumber }| )
-                      %tky = serial-%tky ) TO reported-zr_dt_rap_save_api.
-    ENDIF.
+        APPEND VALUE #( %tky                  = new_record-%tky
+                        %msg                  = new_message_with_text( severity = if_abap_behv_message=>severity-error
+                                                                       text     = |Serial number { new_record-SerialNumber } already exists.| )
+                        %element-SerialNumber = if_abap_behv=>mk-on )
+          TO reported-zr_dt_rap_save_api.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD validateUniqueSerialNumber2.
