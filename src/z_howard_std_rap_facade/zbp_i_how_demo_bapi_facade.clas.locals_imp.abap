@@ -98,6 +98,19 @@ CLASS lhc_BapiFacade IMPLEMENTATION.
             TO reported-bapifacade.
         ENDLOOP.
       ENDIF.
+
+      " Warnings are shown, but don't stop the posting.
+      LOOP AT bapi_return INTO DATA(warning) WHERE type = 'W'.
+        APPEND VALUE #( %cid = entity-%cid
+                        %msg = new_message( id       = warning-id
+                                            number   = warning-number
+                                            severity = if_abap_behv_message=>severity-warning
+                                            v1       = warning-message_v1
+                                            v2       = warning-message_v2
+                                            v3       = warning-message_v3
+                                            v4       = warning-message_v4 ) )
+          TO reported-bapifacade.
+      ENDLOOP.
     ENDLOOP.
   ENDMETHOD.
 

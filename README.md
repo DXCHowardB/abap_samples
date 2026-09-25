@@ -49,6 +49,7 @@ The BAPI is called directly in each saver, with no wrapper class, to keep it sim
 
 - **`ZDXC_RAP`** is a new authorization object with one field, `ACTVT` (01 create, 02 change, 03 display, 06 delete). It protects the samples built on custom tables and the custom-entity query. To try them, give your user a PFCG role that includes `ZDXC_RAP`.
 - **The journal-entry facades** use SAP's `F_BKPF_BUK` (company code). Global authorization checks whether a user may post at all. The precheck checks the actual company code before the entry reaches the transactional buffer. RAP doesn't allow authorization checks in a validation on save or in the saver methods, so the check is not in a validation.
+- **The BAPI checks its own authorization objects** too: `BAPI_ACC_DOCUMENT_CHECK` in the precheck, and `BAPI_ACC_DOCUMENT_POST` in the save. Besides `F_BKPF_BUK`, expect objects such as `F_BKPF_KOA` (account type) and `F_BKPF_BLA` (document type), depending on the lines. Record them with the authorization trace (transaction `STAUTHTRACE`) while you run `ZCL_HOW_DEMO_BAPI_FACADE_RUN`, and add them to the role. SAP's RAP640 exercise 6 describes the same steps for a service binding.
 - **Every CDS view with business data has an access control.** Custom entities bypass access controls, so the query provider checks display authorization itself and returns no rows to users without it.
 
 ## Known gaps
