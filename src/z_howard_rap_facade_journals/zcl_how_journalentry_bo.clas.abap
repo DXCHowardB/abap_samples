@@ -86,16 +86,40 @@ CLASS zcl_how_journalentry_bo IMPLEMENTATION.
         "* Get errors and write in log
         out->write( journal_error->%msg->if_message~get_text( ) ).
       ENDLOOP.
-    ELSE.
-      "If working with local objects within ABAP environment.
-      "You need to commit the entities to make the changes effective in the database.
-      "If you are working with RAP objects, the commit is done automatically in the RAP LUW.
-      COMMIT ENTITIES BEGIN
-             RESPONSE OF I_JournalEntryTP
-             FAILED DATA(commits_failed)
-             REPORTED DATA(commits_reported).
+      " Discard what the failed request left in the transactional buffer.
+      ROLLBACK ENTITIES.
+      RETURN.
+    ENDIF.
 
-      COMMIT ENTITIES END.
+    " This class is the transaction owner, so it commits. Inside a behavior pool
+    " you never commit: RAP does it at the end of the LUW. COMMIT ENTITIES BEGIN
+    " ... END is the variant in which the preliminary %pid can be converted into
+    " the final key, which is the number of the posted document.
+    COMMIT ENTITIES BEGIN
+      RESPONSE OF I_JournalEntryTP
+      FAILED DATA(commit_failed)
+      REPORTED DATA(commit_reported).
+
+    IF commit_failed IS INITIAL.
+      LOOP AT mapped_journals-JournalEntry INTO DATA(mapped_journal).
+        CONVERT KEY OF I_JournalEntryTP
+          FROM mapped_journal-%pid
+          TO DATA(journal_key).
+        out->write( |Posted journal entry { journal_key-AccountingDocument } in company code { journal_key-CompanyCode }, fiscal year { journal_key-FiscalYear }.| ).
+      ENDLOOP.
+    ELSE.
+      LOOP AT commit_reported-JournalEntry REFERENCE INTO DATA(commit_error).
+        IF commit_error->%msg IS BOUND.
+          out->write( commit_error->%msg->if_message~get_text( ) ).
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    COMMIT ENTITIES END.
+
+    " After a failure in the save the transactional buffer still holds the entry.
+    IF commit_failed IS NOT INITIAL.
+      ROLLBACK ENTITIES.
     ENDIF.
   ENDMETHOD.
 
