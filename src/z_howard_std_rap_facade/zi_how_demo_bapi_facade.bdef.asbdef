@@ -1,5 +1,9 @@
 managed implementation in class zbp_i_how_demo_bapi_facade unique;
-strict ( 2 );
+strict;
+// Strict mode 1, not strict ( 2 ): BAPI_ACC_DOCUMENT_POST runs its own
+// authorization checks inside adjust_numbers. RAP allows no authorization checks
+// in saver methods, and strict ( 2 ) turns that into a runtime error. SAP's
+// RAP640 makes the same choice for a BO whose save calls a BAPI.
 
 define behavior for ZI_HOW_DEMO_BAPI_FACADE alias BapiFacade
 with unmanaged save
@@ -10,13 +14,11 @@ etag master CreatedAt
 {
   // Posted journal entries are reversed, never deleted or changed in place,
   // so this facade offers create only.
-  create;
+  // The precheck checks the company code and test-posts the entry with
+  // BAPI_ACC_DOCUMENT_CHECK before it reaches the transactional buffer.
+  create ( precheck );
 
   field ( readonly ) AccountingDocument, FiscalYear;
   field ( readonly : update ) CompanyCode;
   field ( readonly ) CreatedAt, CreatedBy, CreatedOn;
-
-  // Global authorization cannot see the company code of a new entry;
-  // this validation checks it before the posting runs in the save sequence.
-  validation validateCompanyCodeAuth on save { create; }
 }

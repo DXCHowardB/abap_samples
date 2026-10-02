@@ -1,5 +1,8 @@
 managed implementation in class zbp_i_how_demo_facade unique;
-strict ( 2 );
+strict;
+// Strict mode 1, not strict ( 2 ): the BAPI this template calls runs its own
+// authorization checks inside adjust_numbers, which strict ( 2 ) turns into a
+// runtime error. See ZI_HOW_DEMO_BAPI_FACADE for the complete facade.
 
 define behavior for ZI_HOW_DEMO_FACADE //alias <alias_name>
 with unmanaged save
@@ -10,13 +13,11 @@ etag master CreatedAt
 {
   // Posted journal entries are reversed, never deleted or changed in place,
   // so this facade offers create only.
-  create;
+  // The precheck checks the company code before the entry reaches the
+  // transactional buffer; add the BAPI's check or test mode there too.
+  create ( precheck );
 
   field ( readonly ) AccountingDocument, FiscalYear; //Key fields filled by API
   field ( readonly : update ) CompanyCode; //Key fields provided from external
   field ( readonly ) CreatedAt, CreatedBy, CreatedOn; //Admin fields
-
-  // Global authorization cannot see the company code of a new entry;
-  // this validation checks it before the posting runs in the save sequence.
-  validation validateCompanyCodeAuth on save { create; }
 }
